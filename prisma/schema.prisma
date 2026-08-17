@@ -1,0 +1,116 @@
+// Prisma schema — Sistema financeiro (Clientes, Contratos, Demandas, Prazos & Tarefas, Financeiro)
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Cliente {
+  id             String   @id @default(cuid())
+  nome           String
+  documento      String?
+  email          String?
+  whatsapp       String?
+  endereco       String?
+  coraCustomerId String?
+  observacoes    String?
+  ativo          Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  contratos    Contrato[]
+  demandas     Demanda[]
+  prazos       PrazoTarefa[]
+  lancamentos  Lancamento[]
+}
+
+model Contrato {
+  id            String    @id @default(cuid())
+  clienteId     String
+  cliente       Cliente   @relation(fields: [clienteId], references: [id], onDelete: Restrict)
+  descricao     String
+  valorMensal   Float
+  diaVencimento Int
+  dataInicio    DateTime
+  dataFim       DateTime?
+  status        String    @default("Ativo")
+  observacoes   String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  lancamentos Lancamento[]
+
+  @@index([clienteId])
+}
+
+model Demanda {
+  id              String    @id @default(cuid())
+  clienteId       String
+  cliente         Cliente   @relation(fields: [clienteId], references: [id], onDelete: Restrict)
+  titulo          String
+  descricao       String?
+  valor           Float?
+  status          String    @default("Aberta")
+  dataSolicitacao DateTime  @default(now())
+  dataEntrega     DateTime?
+  observacoes     String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  lancamentos Lancamento[]
+
+  @@index([clienteId])
+}
+
+model PrazoTarefa {
+  id          String    @id @default(cuid())
+  titulo      String
+  descricao   String?
+  clienteId   String?
+  cliente     Cliente?  @relation(fields: [clienteId], references: [id], onDelete: SetNull)
+  tipo        String?
+  dataPrazo   DateTime
+  status      String    @default("Pendente")
+  responsavel String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([clienteId])
+}
+
+model Lancamento {
+  id              String    @id @default(cuid())
+  clienteId       String
+  cliente         Cliente   @relation(fields: [clienteId], references: [id], onDelete: Restrict)
+  contratoId      String?
+  contrato        Contrato? @relation(fields: [contratoId], references: [id], onDelete: SetNull)
+  demandaId       String?
+  demanda         Demanda?  @relation(fields: [demandaId], references: [id], onDelete: SetNull)
+  descricao       String
+  valor           Float
+  dataEmissao     DateTime  @default(now())
+  dataVencimento  DateTime
+  dataPagamento   DateTime?
+  status          String    @default("Pendente")
+
+  // Integração Cora
+  coraChargeId    String?
+  statusCora      String?
+  linkBoletoPix   String?
+  pixCopiaCola    String?
+  linhaDigitavel  String?
+
+  observacoes     String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([clienteId])
+  @@index([contratoId])
+  @@index([demandaId])
+  @@index([dataVencimento])
+}
